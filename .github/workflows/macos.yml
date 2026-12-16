@@ -1,0 +1,50 @@
+name: macOS build
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (universal arm64 + x86_64)
+        run: cmake -B build -G Xcode -DHAZE_BUILD_TESTS=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release --target PurpleHaze_VST3 PurpleHaze_AU PurpleHaze_Standalone HazeTests -- -quiet
+
+      - name: Run offline tests
+        run: |
+          exe=$(find build -path "*HazeTests" -type f -perm -111 | head -1)
+          "$exe" --only circuit && "$exe" --only engine && "$exe" --only presets && "$exe" --only bench
+
+      - name: Package (ad-hoc signed)
+        run: |
+          set -e
+          out="PurpleHaze-Mac"
+          mkdir -p "$out"
+          cp -R "build/PurpleHaze_artefacts/Release/VST3/Purple Haze.vst3" "$out/"
+          cp -R "build/PurpleHaze_artefacts/Release/AU/Purple Haze.component" "$out/"
+          codesign --force --deep -s - "$out/Purple Haze.vst3" "$out/Purple Haze.component"
+          cp .github/macos/INSTALL.txt "$out/INSTALL.txt"
+          ditto -c -k --keepParent "$out" "$out.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PurpleHaze-Mac
+          path: PurpleHaze-Mac.zip
+
+      - name: Attach zip to draft release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/claude/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mac-build --yes 2>/dev/null || true
+          gh release create mac-build PurpleHaze-Mac.zip --draft --title "Purple Haze Mac build" --notes "Unsigned macOS build of ${{ github.sha }}"

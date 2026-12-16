@@ -1,0 +1,22 @@
+Purple Haze by Nolan Audio - Windows (64-bit VST3)
+==============================================
+
+INSTALL
+1. Unzip this folder.
+2. Copy "Purple Haze.vst3" into:
+       C:\Program Files\Common Files\VST3
+   (Windows will ask for admin permission. Click Continue.)
+3. Open your DAW and rescan plugins.
+   FL Studio: Options > Manage plugins > Find more plugins.
+4. Load Purple Haze on a mixer insert (it is an effect).
+
+STANDALONE (optional)
+Purple Haze.exe runs the delay on its own, with your audio interface.
+
+WINDOWS SECURITY WARNING
+The plugin isn't code-signed, so Windows may show "Windows protected
+your PC" (SmartScreen). Click "More info" then "Run anyway". If the
+zip's files are blocked, right-click the zip > Properties > tick
+"Unblock" > OK, then unzip again.
+
+Requires Windows 10 or 11, 64-bit.

@@ -1,0 +1,55 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        # Static MSVC runtime so the plugin runs without the VC++ redistributable.
+        run: cmake -B build -A x64 -DHAZE_BUILD_TESTS=ON "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>"
+
+      - name: Build
+        run: cmake --build build --config Release --target PurpleHaze_VST3 PurpleHaze_Standalone HazeTests --parallel
+
+      - name: Run offline tests
+        shell: bash
+        run: |
+          exe=$(find build -name "HazeTests.exe" | head -1)
+          "$exe" --only circuit && "$exe" --only engine && "$exe" --only presets && "$exe" --only bench
+
+      - name: Package
+        shell: bash
+        run: |
+          set -e
+          out="PurpleHaze-Windows"
+          mkdir -p "$out"
+          cp -r "build/PurpleHaze_artefacts/Release/VST3/Purple Haze.vst3" "$out/"
+          cp "build/PurpleHaze_artefacts/Release/Standalone/Purple Haze.exe" "$out/"
+          cp .github/windows/INSTALL.txt "$out/INSTALL.txt"
+          7z a "$out.zip" "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PurpleHaze-Windows
+          path: PurpleHaze-Windows.zip
+
+      # Private draft release so the zip can be fetched for sharing.
+      - name: Attach zip to draft release
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/claude/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-build --yes 2>/dev/null || true
+          gh release create windows-build PurpleHaze-Windows.zip --draft --title "Purple Haze Windows build" --notes "Unsigned Windows VST3 build of ${{ github.sha }}"

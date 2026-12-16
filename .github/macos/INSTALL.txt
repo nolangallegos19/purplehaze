@@ -1,0 +1,11 @@
+Purple Haze by Nolan Audio - macOS (VST3 + AU, Apple Silicon and Intel)
+===================================================================
+
+INSTALL
+1. Unzip this folder.
+2. Copy "Purple Haze.vst3" into   ~/Library/Audio/Plug-Ins/VST3
+   Copy "Purple Haze.component" into   ~/Library/Audio/Plug-Ins/Components
+3. The plugin isn't notarized, so clear the download flag in Terminal:
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Purple Haze.vst3"
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Purple Haze.component"
+4. FL Studio: Options > Manage plugins > Find more plugins.
